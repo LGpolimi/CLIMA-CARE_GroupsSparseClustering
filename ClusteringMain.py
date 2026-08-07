@@ -19,7 +19,7 @@ CONFIG_FILE_NAME = "ClusteringConfig.json"
 VERSIONING_FILE_NAME = "ClusteringVersioning.json"
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "schema_version": "1.3",
+    "schema_version": "1.4",
     "module": MODULE_NAME,
     "paths": {
         "data_loader_input_root": "",
@@ -27,6 +27,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "scripts": {
         "compute_clustering_ready": "CRDataGenerationGUI.py",
+        "run_clustering": "ClusteringRunGUI.py",
     },
     "project": {
         "manifest_name": "project_manifest.json",
@@ -132,12 +133,13 @@ def migrate_config(config: dict[str, Any]) -> dict[str, Any]:
 
     scripts = config.setdefault("scripts", {})
     scripts["compute_clustering_ready"] = "CRDataGenerationGUI.py"
+    scripts["run_clustering"] = "ClusteringRunGUI.py"
     scripts.pop("load_clustering_ready", None)
 
     project = config.setdefault("project", {})
     project.pop("folder_pattern", None)
 
-    config["schema_version"] = "1.3"
+    config["schema_version"] = "1.4"
     config["module"] = MODULE_NAME
     return deep_merge(DEFAULT_CONFIG, config)
 
@@ -575,8 +577,8 @@ class ClusteringMainApp(tk.Tk):
         write_json_atomic(self.config_path, self.config)
 
         self.title("CLIMA CARE WP2 | Clustering Module")
-        self.geometry("860x420")
-        self.minsize(780, 390)
+        self.geometry("900x510")
+        self.minsize(820, 460)
 
         self.data_loader_input_root_var = tk.StringVar(
             value=self.config["paths"].get("data_loader_input_root", "")
@@ -652,6 +654,12 @@ class ClusteringMainApp(tk.Tk):
             command=self._load_clustering_ready,
         ).grid(row=0, column=1, sticky="ew", padx=(6, 0), ipady=8)
 
+        ttk.Button(
+            button_frame,
+            text="Run clustering from an existing clustering ready project",
+            command=self._run_clustering,
+        ).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(10, 0), ipady=8)
+
         ttk.Label(container, textvariable=self.status_var).grid(
             row=8, column=0, columnspan=3, sticky="w", pady=(18, 0)
         )
@@ -726,6 +734,60 @@ class ClusteringMainApp(tk.Tk):
         except Exception as exc:  # noqa: BLE001
             messagebox.showerror("Cannot initialize project", str(exc), parent=self)
             self.status_var.set("Initialization failed")
+
+    def _run_clustering(self) -> None:
+        try:
+            output_root = self._validated_output_root()
+            initial = output_root
+            project_name = self.project_name_var.get().strip()
+            if project_name and (output_root / sanitize_project_name(project_name)).is_dir():
+                initial = output_root / sanitize_project_name(project_name)
+
+            selected = filedialog.askdirectory(
+                parent=self,
+                title="Select a clustering project containing a clustering ready structure",
+                initialdir=str(initial),
+            )
+            if not selected:
+                return
+            project_dir = Path(selected).resolve()
+            if self.config["runtime"].get("strict_project_under_output_root", True):
+                if not is_within(project_dir, output_root):
+                    raise ClusteringMainError(
+                        "The selected clustering project must be inside the configured output root."
+                    )
+            manifest_path = project_dir / self.config["project"].get(
+                "manifest_name", "project_manifest.json"
+            )
+            manifest = read_json(manifest_path)
+            if manifest.get("module") != MODULE_NAME:
+                raise ClusteringMainError(
+                    f"The selected folder is not a {MODULE_NAME} project: {project_dir}"
+                )
+
+            script_name = self.config["scripts"].get(
+                "run_clustering", "ClusteringRunGUI.py"
+            )
+            script_path = self.code_root / script_name
+            if not script_path.is_file():
+                raise ClusteringMainError(f"Target script not found: {script_path}")
+            interpreter = (
+                self.config.get("runtime", {}).get("python_interpreter", "").strip()
+                or sys.executable
+            )
+            command = [
+                interpreter,
+                str(script_path),
+                "--project-dir",
+                str(project_dir),
+                "--config",
+                str(self.config_path),
+            ]
+            subprocess.Popen(command, cwd=self.code_root)
+            self.status_var.set(f"Opened clustering configuration for {project_dir.name}")
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("Cannot start clustering", str(exc), parent=self)
+            self.status_var.set("Clustering launch failed")
 
     def _load_clustering_ready(self) -> None:
         try:

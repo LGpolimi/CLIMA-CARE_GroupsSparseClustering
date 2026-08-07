@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.4",
+  "module": "ClusteringModule",
+  "paths": {
+    "data_loader_input_root": "D:/Lorenzo Documents/Lorenzo/Research Documents/2025 11 - CLIMA-CARE/WPs/WP2/260727 - Data Preparation/DataStructuringDEV/ARData_v1.0.1",
+    "output_root": "D:/Lorenzo Documents/Lorenzo/Research Documents/2025 11 - CLIMA-CARE/WPs/WP2/260807 - Clustering WP2T2.2/ClusteringDEV"
+  },
+  "scripts": {
+    "compute_clustering_ready": "CRDataGenerationGUI.py",
+    "run_clustering": "ClusteringRunGUI.py"
+  },
+  "project": {
+    "manifest_name": "project_manifest.json",
+    "subdirectories": {
+      "source_snapshot": "source_snapshot",
+      "clustering_ready": "clustering_ready",
+      "results": "results",
+      "logs": "logs"
+    }
+  },
+  "source_snapshot": {
+    "top_level_patterns": [
+      "*.json",
+      "*.yaml",
+      "*.yml"
+    ],
+    "directories": [
+      "logs",
+      "metadata"
+    ]
+  },
+  "clustering_ready": {
+    "uid_field": "LMB0A_IDcu",
+    "parquet_extension": ".parquet",
+    "lookup_extension": ".json"
+  },
+  "runtime": {
+    "python_interpreter": "",
+    "strict_project_under_output_root": true,
+    "strict_source_under_data_root": true
+  }
+}

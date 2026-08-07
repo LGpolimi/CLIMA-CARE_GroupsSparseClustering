@@ -1,0 +1,481 @@
+{
+  "schema_version": "2.0",
+  "module": "ClusteringModule",
+  "versioning_scheme": "data_major.data_minor.data_loader.clustering",
+  "last_updated": "2026-08-07T16:48:23+00:00",
+  "projects": {
+    "sdfs": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "sdfs",
+              "created_at": "2026-08-07T10:25:29+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "setup": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "setup",
+              "created_at": "2026-08-07T12:38:56+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "asd": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "asd",
+              "created_at": "2026-08-07T12:39:31+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "dsa": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "dsa",
+              "created_at": "2026-08-07T12:41:44+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "setingup": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "setingup",
+              "created_at": "2026-08-07T12:46:01+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "sdfsdf": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "sdfsdf",
+              "created_at": "2026-08-07T12:47:42+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "fgdg": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "fgdg",
+              "created_at": "2026-08-07T13:01:25+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "dsgfsdg": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "dsgfsdg",
+              "created_at": "2026-08-07T13:16:29+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "dfsf": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "dfsf",
+              "created_at": "2026-08-07T13:17:25+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "efgrg": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "efgrg",
+              "created_at": "2026-08-07T13:17:41+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "erwer": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "erwer",
+              "created_at": "2026-08-07T13:18:49+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "werwer": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "werwer",
+              "created_at": "2026-08-07T13:25:09+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "dvgdfg": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "dvgdfg",
+              "created_at": "2026-08-07T13:26:55+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "djkhfjsdfhj": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "djkhfjsdfhj",
+              "created_at": "2026-08-07T13:58:57+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "fgdfg": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "fgdfg",
+              "created_at": "2026-08-07T14:02:06+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "ppp": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "ppp",
+              "created_at": "2026-08-07T14:16:44+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "ppprgt": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "ppprgt",
+              "created_at": "2026-08-07T14:18:20+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "pppp": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "pppp",
+              "created_at": "2026-08-07T14:25:12+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "sdgdrfg": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 1,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "sdgdrfg",
+              "created_at": "2026-08-07T14:35:49+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.1"
+    },
+    "Hazard_only_HLP": {
+      "source_versions": {
+        "1.0.1": {
+          "latest_clustering_revision": 2,
+          "runs": [
+            {
+              "clustering_revision": 1,
+              "clustering_version": "1.0.1.1",
+              "project_folder": "Hazard_only_HLP",
+              "created_at": "2026-08-07T16:05:38+00:00",
+              "data_loader_input_root": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+              "status": "initialized"
+            },
+            {
+              "clustering_revision": 2,
+              "clustering_version": "1.0.1.2",
+              "project_folder": "Hazard_only_HLP",
+              "created_at": "2026-08-07T16:48:23+00:00",
+              "source_clustering_ready_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260807 - Clustering WP2T2.2\\ClusteringDEV\\Hazard_only_HLP_ds\\clustering_ready",
+              "status": "clustering_ready_loaded"
+            }
+          ]
+        }
+      },
+      "latest_version": "1.0.1.2"
+    }
+  },
+  "legacy_projects": {
+    "dev0": {
+      "latest_version": 2,
+      "versions": [
+        {
+          "version": 1,
+          "project_folder": "dev0_V001",
+          "created_at": "2026-08-07T09:51:19+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        },
+        {
+          "version": 2,
+          "project_folder": "dev0_V002",
+          "created_at": "2026-08-07T10:01:36+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        }
+      ]
+    },
+    "dev": {
+      "latest_version": 1,
+      "versions": [
+        {
+          "version": 1,
+          "project_folder": "dev_V001",
+          "created_at": "2026-08-07T10:11:01+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        }
+      ]
+    },
+    "wdwd": {
+      "latest_version": 1,
+      "versions": [
+        {
+          "version": 1,
+          "project_folder": "wdwd_V001",
+          "created_at": "2026-08-07T10:11:51+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        }
+      ]
+    },
+    "er": {
+      "latest_version": 1,
+      "versions": [
+        {
+          "version": 1,
+          "project_folder": "er_V001",
+          "created_at": "2026-08-07T10:13:00+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        }
+      ]
+    },
+    "qsdf": {
+      "latest_version": 1,
+      "versions": [
+        {
+          "version": 1,
+          "project_folder": "qsdf_V001",
+          "created_at": "2026-08-07T10:13:46+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        }
+      ]
+    },
+    "asdfd": {
+      "latest_version": 1,
+      "versions": [
+        {
+          "version": 1,
+          "project_folder": "asdfd_V001",
+          "created_at": "2026-08-07T10:16:36+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        }
+      ]
+    },
+    "werf": {
+      "latest_version": 1,
+      "versions": [
+        {
+          "version": 1,
+          "project_folder": "werf_V001",
+          "created_at": "2026-08-07T10:17:24+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        }
+      ]
+    },
+    "sda": {
+      "latest_version": 1,
+      "versions": [
+        {
+          "version": 1,
+          "project_folder": "sda_V001",
+          "created_at": "2026-08-07T10:23:07+00:00",
+          "source_data_loader_project_path": "D:\\Lorenzo Documents\\Lorenzo\\Research Documents\\2025 11 - CLIMA-CARE\\WPs\\WP2\\260727 - Data Preparation\\DataStructuringDEV\\ARData_v1.0.1",
+          "status": "initialized"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "method": "non_overlapping_group_sparse_weighted_kmeans",
+  "input": {
+    "verify_scaling": true,
+    "scaling_mean_tolerance": 1e-07,
+    "scaling_std_tolerance": 1e-06,
+    "calculate_input_hashes": true
+  },
+  "model_search": {
+    "k_values": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "lambda_mode": "automatic",
+    "lambda_values": [],
+    "lambda_count": 20,
+    "lambda_min": 0.0,
+    "lambda_upper_fraction": 0.95,
+    "lambda_spacing": "linear"
+  },
+  "optimization": {
+    "random_starts": 10,
+    "max_outer_iterations": 20,
+    "weight_tolerance": 0.0001,
+    "kmeans_max_iterations": 300,
+    "random_seed": 42,
+    "parallel_workers": 1,
+    "checkpoint_after_each_candidate": true,
+    "resume_interrupted_run": true,
+    "keep_all_start_labels": true
+  },
+  "diagnostics": {
+    "minimum_cluster_proportion_warning": 0.01,
+    "reject_models_below_minimum_cluster_proportion": false,
+    "representative_cells_per_cluster": 5,
+    "atypical_cells_per_cluster": 20
+  },
+  "stability": {
+    "initialization_stability": true,
+    "sampling_stability": false,
+    "sampling_replicates": 20,
+    "sampling_fraction": 0.8,
+    "sampling_random_starts": 3,
+    "sampling_method": "random_subsample_without_replacement"
+  },
+  "selection": {
+    "require_user_confirmation": true,
+    "recommendation_method": "pareto_knee",
+    "automatically_reject_nonconverged": true,
+    "automatically_reject_degenerate": true,
+    "use_unweighted_explained_variance": true,
+    "use_weighted_explained_variance": true,
+    "use_initialization_stability": true,
+    "use_cluster_size_adequacy": true
+  },
+  "output": {
+    "write_png": true,
+    "write_svg": true,
+    "write_standardized_profiles": true,
+    "write_analysis_unit_profiles": true,
+    "maximum_variables_per_figure": 25,
+    "open_report_when_complete": false
+  },
+  "fixed_method": {
+    "equal_group_norm_initialization": true,
+    "group_size_penalty": "sqrt_group_size",
+    "matrix_transformation": "X_times_sqrt_variable_weight",
+    "weight_constraint": "nonnegative_unit_l2_norm",
+    "group_soft_thresholding": true,
+    "between_cluster_variance_on_original_standardized_features": true
+  }
+}
