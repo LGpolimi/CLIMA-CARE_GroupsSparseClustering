@@ -19,12 +19,17 @@ import pandas as pd
 
 
 MODULE_NAME = "ClusteringModule"
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "2.1"
 OUTPUT_FILE_NAME = "cr_data_preprocessing.json"
 GROUP_VARIABLES_FILE_NAME = "groups_variables_setup.json"
 FINAL_PARQUET_NAME = "clustering_data.parquet"
 FINAL_GROUPS_NAME = "variable_groups.json"
 INSUFFICIENT_DISTRIBUTION_THRESHOLD = 0.90
+DEFAULT_CORRELATION_THRESHOLD = 0.80
+NORMALITY_ABS_SKEWNESS_THRESHOLD = 1.0
+NORMALITY_ABS_EXCESS_KURTOSIS_THRESHOLD = 1.0
+CORRELATION_SELECTION_METHOD = "range_normalized_variance"
+CORRELATION_SELECTION_METHOD_LABEL = "Range-normalized variance"
 
 
 class CRDataPreprocError(RuntimeError):
@@ -811,6 +816,372 @@ def apply_outliers(
     raise CRDataPreprocError("Unsupported outlier handling outcome.")
 
 
+
+def _current_group_features(
+    groups_variables: dict[str, Any],
+    available_columns: list[str],
+) -> list[dict[str, Any]]:
+    """Return current group memberships while preserving configured feature order."""
+    groups_payload = groups_variables.get("groups")
+    if not isinstance(groups_payload, list):
+        raise CRDataPreprocError(
+            "Group definitions are missing from groups_variables_setup.json."
+        )
+
+    available = set(available_columns)
+    covered: set[str] = set()
+    groups: list[dict[str, Any]] = []
+    for group_position, group in enumerate(groups_payload):
+        if not isinstance(group, dict):
+            continue
+        group_name = str(group.get("name", "")).strip()
+        group_id = str(group.get("group_id", "")).strip()
+        variables = group.get("variables", [])
+        if not group_name or not isinstance(variables, list):
+            continue
+        feature_names: list[str] = []
+        for item in variables:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name", "")).strip()
+            if name and name in available:
+                if name in covered:
+                    raise CRDataPreprocError(
+                        f"Variable {name} occurs in more than one group during cross-correlation filtering."
+                    )
+                covered.add(name)
+                feature_names.append(name)
+        groups.append(
+            {
+                "group_position": group_position,
+                "group_id": group_id,
+                "group_name": group_name,
+                "feature_names": feature_names,
+            }
+        )
+
+    missing = available.difference(covered)
+    if missing:
+        preview = ", ".join(sorted(missing)[:10])
+        suffix = "" if len(missing) <= 10 else f" and {len(missing) - 10} more"
+        raise CRDataPreprocError(
+            "Every variable must belong to exactly one group before within-group "
+            f"cross-correlation filtering. Unassigned variables: {preview}{suffix}."
+        )
+    return groups
+
+
+def _feature_distribution_statistics(
+    series: pd.Series,
+    feature_order: int,
+) -> dict[str, Any]:
+    """Calculate the fixed distribution diagnostics used by correlation filtering."""
+    values = pd.to_numeric(series, errors="coerce").to_numpy(dtype=np.float64, copy=False)
+    if values.size < 2:
+        raise CRDataPreprocError(
+            "Within-group cross-correlation filtering requires at least two observations "
+            f"per variable. Feature order {feature_order} has only {values.size}."
+        )
+    if not np.isfinite(values).all():
+        raise CRDataPreprocError(
+            "Within-group cross-correlation filtering requires complete finite values. "
+            "Enable missing-value handling before this step."
+        )
+
+    numeric = pd.Series(values)
+    raw_variance = float(numeric.var(ddof=1))
+    minimum = float(numeric.min())
+    maximum = float(numeric.max())
+    value_range = float(maximum - minimum)
+    if not math.isfinite(raw_variance) or not math.isfinite(value_range) or value_range <= 0.0:
+        raise CRDataPreprocError(
+            "Range-normalized variance cannot be calculated for a feature with zero or "
+            "non-finite range. The mandatory insufficient-distribution filter should have "
+            "removed such a feature before cross-correlation filtering."
+        )
+    normalized_variance = float(raw_variance / (value_range * value_range))
+    skewness = float(numeric.skew())
+    excess_kurtosis = float(numeric.kurt())
+    if not math.isfinite(skewness) or not math.isfinite(excess_kurtosis):
+        raise CRDataPreprocError(
+            "Normality classification produced a non-finite skewness or excess kurtosis."
+        )
+    approximately_normal = bool(
+        abs(skewness) < NORMALITY_ABS_SKEWNESS_THRESHOLD
+        and abs(excess_kurtosis) < NORMALITY_ABS_EXCESS_KURTOSIS_THRESHOLD
+    )
+    return {
+        "feature_order": int(feature_order),
+        "n_observations": int(values.size),
+        "skewness": skewness,
+        "excess_kurtosis": excess_kurtosis,
+        "normality_classification": "approximately_normal" if approximately_normal else "non_normal",
+        "approximately_normal": approximately_normal,
+        "raw_sample_variance": raw_variance,
+        "minimum": minimum,
+        "maximum": maximum,
+        "range": value_range,
+        "range_normalized_sample_variance": normalized_variance,
+        "final_status": "retained",
+    }
+
+
+def apply_within_group_cross_correlation_filter(
+    frame: pd.DataFrame,
+    uid_field: str,
+    groups_variables: dict[str, Any],
+    settings: dict[str, Any],
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """
+    Greedily remove strongly cross-correlated variables within each predefined group.
+
+    Pearson correlation is used only when both variables are approximately normal,
+    based on |skewness| < 1 and |excess kurtosis| < 1. Spearman correlation is used
+    otherwise. Pairs are processed by descending absolute correlation. When neither
+    member was removed earlier, the feature with lower range-normalized sample variance
+    is removed. Ties retain the earlier feature in the current feature order.
+    """
+    result = frame.copy()
+    enabled = bool(settings.get("enabled"))
+    method = settings.get("selection_method") if enabled else None
+    threshold_raw = settings.get("correlation_threshold", DEFAULT_CORRELATION_THRESHOLD)
+    threshold = (
+        DEFAULT_CORRELATION_THRESHOLD
+        if threshold_raw is None
+        else float(threshold_raw)
+    )
+
+    report: dict[str, Any] = {
+        "enabled": enabled,
+        "selection_method": method,
+        "selection_method_label": CORRELATION_SELECTION_METHOD_LABEL if enabled else None,
+        "correlation_threshold": threshold,
+        "threshold_rule": "absolute_correlation_strictly_greater_than_threshold",
+        "normality_method": "distribution_shape",
+        "normality_rule": (
+            "approximately normal when absolute skewness < 1 and absolute Fisher excess kurtosis < 1"
+        ),
+        "normality_abs_skewness_threshold": NORMALITY_ABS_SKEWNESS_THRESHOLD,
+        "normality_abs_excess_kurtosis_threshold": NORMALITY_ABS_EXCESS_KURTOSIS_THRESHOLD,
+        "pearson_rule": "use Pearson r only when both variables are approximately normal",
+        "spearman_rule": "use Spearman rho when either variable is non-normal",
+        "variance_ddof": 1,
+        "variance_definition": "sample_variance / squared_observed_range",
+        "processing_order": "descending_absolute_correlation_then_feature_pair_order",
+        "dropped_features": [],
+        "n_dropped_features": 0,
+        "groups": [],
+    }
+    if not enabled:
+        return result, report
+
+    if method != CORRELATION_SELECTION_METHOD:
+        raise CRDataPreprocError(
+            "Unsupported within-group correlation feature selection method."
+        )
+    if not 0.0 <= threshold <= 1.0:
+        raise CRDataPreprocError("Correlation threshold must be between 0 and 1 inclusive.")
+
+    feature_columns = [column for column in result.columns if column != uid_field]
+    if not feature_columns:
+        return result, report
+
+    matrix = result[feature_columns].to_numpy(dtype=np.float64, copy=False)
+    if not np.isfinite(matrix).all():
+        raise CRDataPreprocError(
+            "Within-group cross-correlation filtering requires complete finite values. "
+            "Enable missing-value handling before this step."
+        )
+
+    feature_order = {name: index for index, name in enumerate(feature_columns)}
+    statistics: dict[str, dict[str, Any]] = {
+        name: _feature_distribution_statistics(result[name], feature_order[name])
+        for name in feature_columns
+    }
+
+    removed_global: list[str] = []
+    current_groups = _current_group_features(groups_variables, feature_columns)
+    for group in current_groups:
+        features = list(group["feature_names"])
+        group_report: dict[str, Any] = {
+            "group_position": int(group["group_position"]),
+            "group_id": group["group_id"],
+            "group_name": group["group_name"],
+            "initial_feature_count": len(features),
+            "initial_features": features,
+            "n_pairwise_comparisons": 0,
+            "n_pairs_above_threshold": 0,
+            "variable_statistics": [],
+            "pairwise_correlations": [],
+            "removed_features": [],
+            "retained_features": [],
+            "final_feature_count": 0,
+        }
+
+        for feature in features:
+            entry = {"variable_name": feature, **statistics[feature]}
+            group_report["variable_statistics"].append(entry)
+
+        if len(features) >= 2:
+            group_frame = result[features].astype(float)
+            pearson_matrix = group_frame.corr(method="pearson")
+            spearman_matrix = group_frame.corr(method="spearman")
+            pair_records: list[dict[str, Any]] = []
+            pair_order = 0
+            for first_index in range(len(features)):
+                for second_index in range(first_index + 1, len(features)):
+                    first = features[first_index]
+                    second = features[second_index]
+                    first_stats = statistics[first]
+                    second_stats = statistics[second]
+                    use_pearson = bool(
+                        first_stats["approximately_normal"]
+                        and second_stats["approximately_normal"]
+                    )
+                    correlation_method = "pearson_r" if use_pearson else "spearman_rho"
+                    correlation = float(
+                        pearson_matrix.loc[first, second]
+                        if use_pearson
+                        else spearman_matrix.loc[first, second]
+                    )
+                    if not math.isfinite(correlation):
+                        raise CRDataPreprocError(
+                            "An undefined within-group pairwise correlation was encountered for "
+                            f"{first} and {second}."
+                        )
+                    # Numerical correlation implementations can exceed +/-1 by tiny floating error.
+                    correlation = float(np.clip(correlation, -1.0, 1.0))
+                    absolute = float(abs(correlation))
+                    above = bool(absolute > threshold)
+                    pair_records.append(
+                        {
+                            "pair_order": pair_order,
+                            "variable_A": first,
+                            "variable_B": second,
+                            "feature_order_A": int(feature_order[first]),
+                            "feature_order_B": int(feature_order[second]),
+                            "normality_A": first_stats["normality_classification"],
+                            "normality_B": second_stats["normality_classification"],
+                            "correlation_method": correlation_method,
+                            "correlation": correlation,
+                            "absolute_correlation": absolute,
+                            "threshold": threshold,
+                            "above_threshold": above,
+                            "raw_sample_variance_A": first_stats["raw_sample_variance"],
+                            "raw_sample_variance_B": second_stats["raw_sample_variance"],
+                            "range_normalized_sample_variance_A": first_stats["range_normalized_sample_variance"],
+                            "range_normalized_sample_variance_B": second_stats["range_normalized_sample_variance"],
+                            "processing_rank": None,
+                            "processing_status": "pending" if above else "below_threshold",
+                            "removed_variable": None,
+                            "retained_variable": None,
+                            "decision_reason": None,
+                        }
+                    )
+                    pair_order += 1
+
+            group_report["n_pairwise_comparisons"] = len(pair_records)
+            eligible_indices = [
+                index for index, item in enumerate(pair_records) if item["above_threshold"]
+            ]
+            eligible_indices.sort(
+                key=lambda index: (
+                    -float(pair_records[index]["absolute_correlation"]),
+                    int(pair_records[index]["pair_order"]),
+                )
+            )
+            group_report["n_pairs_above_threshold"] = len(eligible_indices)
+
+            removed: set[str] = set()
+            removed_ordered: list[str] = []
+            for processing_rank, pair_index in enumerate(eligible_indices, start=1):
+                item = pair_records[pair_index]
+                item["processing_rank"] = processing_rank
+                first = str(item["variable_A"])
+                second = str(item["variable_B"])
+                first_removed = first in removed
+                second_removed = second in removed
+
+                if first_removed or second_removed:
+                    if first_removed and second_removed:
+                        item["processing_status"] = "skipped_both_previously_removed"
+                    elif first_removed:
+                        item["processing_status"] = "skipped_A_previously_removed"
+                    else:
+                        item["processing_status"] = "skipped_B_previously_removed"
+                    item["decision_reason"] = (
+                        "At least one member of the pair had already been removed by a stronger correlation pair."
+                    )
+                    continue
+
+                first_variance = float(
+                    statistics[first]["range_normalized_sample_variance"]
+                )
+                second_variance = float(
+                    statistics[second]["range_normalized_sample_variance"]
+                )
+                variance_tie = math.isclose(
+                    first_variance,
+                    second_variance,
+                    rel_tol=1e-12,
+                    abs_tol=1e-15,
+                )
+                if variance_tie:
+                    if feature_order[first] <= feature_order[second]:
+                        removed_variable = second
+                        retained_variable = first
+                    else:
+                        removed_variable = first
+                        retained_variable = second
+                    item["processing_status"] = "removed_later_feature_variance_tie"
+                    item["decision_reason"] = (
+                        "Range-normalized variances were tied within numerical tolerance; "
+                        "the later feature in feature order was removed."
+                    )
+                elif first_variance < second_variance:
+                    removed_variable = first
+                    retained_variable = second
+                    item["processing_status"] = "removed_A_lower_normalized_variance"
+                    item["decision_reason"] = (
+                        "Variable A had the lower range-normalized sample variance."
+                    )
+                else:
+                    removed_variable = second
+                    retained_variable = first
+                    item["processing_status"] = "removed_B_lower_normalized_variance"
+                    item["decision_reason"] = (
+                        "Variable B had the lower range-normalized sample variance."
+                    )
+
+                removed.add(removed_variable)
+                removed_ordered.append(removed_variable)
+                item["removed_variable"] = removed_variable
+                item["retained_variable"] = retained_variable
+                statistics[removed_variable]["final_status"] = "removed_cross_correlated"
+
+            group_report["pairwise_correlations"] = pair_records
+            group_report["removed_features"] = removed_ordered
+            group_report["retained_features"] = [
+                feature for feature in features if feature not in removed
+            ]
+        else:
+            group_report["retained_features"] = features.copy()
+
+        group_report["final_feature_count"] = len(group_report["retained_features"])
+        removed_global.extend(group_report["removed_features"])
+        # Reflect the final status in the per-group variable-statistics copy.
+        for item in group_report["variable_statistics"]:
+            item["final_status"] = statistics[item["variable_name"]]["final_status"]
+        report["groups"].append(group_report)
+
+    if removed_global:
+        result = result.drop(columns=removed_global)
+    report["dropped_features"] = removed_global
+    report["n_dropped_features"] = len(removed_global)
+    report["retained_features"] = [column for column in result.columns if column != uid_field]
+    report["n_retained_features"] = len(report["retained_features"])
+    return result, report
+
 def apply_scaling(
     frame: pd.DataFrame,
     uid_field: str,
@@ -1053,9 +1424,25 @@ def execute_preprocessing(
     )
 
     if progress:
+        progress("Filtering strongly cross-correlated variables within groups")
+    after_correlation, correlation_report = apply_within_group_cross_correlation_filter(
+        after_distribution_post,
+        uid_field,
+        groups_variables,
+        settings.get(
+            "within_group_cross_correlation",
+            {
+                "enabled": False,
+                "selection_method": None,
+                "correlation_threshold": DEFAULT_CORRELATION_THRESHOLD,
+            },
+        ),
+    )
+
+    if progress:
         progress("Applying data scaling")
     final_frame, scaling_report = apply_scaling(
-        after_distribution_post, uid_field, settings["data_scaling"]
+        after_correlation, uid_field, settings["data_scaling"]
     )
 
     retained_columns = {column for column in final_frame.columns if column != uid_field}
@@ -1080,11 +1467,13 @@ def execute_preprocessing(
     dropped_insufficient_distribution = (
         dropped_insufficient_distribution_pre.union(dropped_insufficient_distribution_post)
     )
+    dropped_cross_correlated = set(correlation_report.get("dropped_features", []))
     dropped_all = (
         dropped_non_numerical
         .union(dropped_missing)
         .union(dropped_insufficient_distribution)
         .union(dropped_outliers)
+        .union(dropped_cross_correlated)
     )
 
     lookup_payload = {
@@ -1122,6 +1511,7 @@ def execute_preprocessing(
             "dropped_missing": len(dropped_missing),
             "dropped_insufficiently_distributed": len(dropped_insufficient_distribution),
             "dropped_outliers": len(dropped_outliers),
+            "dropped_cross_correlated": len(dropped_cross_correlated),
         },
         "non_numerical_variables_report": non_numerical_report,
         "missing_values_report": missing_report,
@@ -1134,6 +1524,7 @@ def execute_preprocessing(
             "n_dropped_features": len(dropped_insufficient_distribution),
         },
         "outliers_report": outlier_report,
+        "within_group_cross_correlation_report": correlation_report,
         "scaling_report": scaling_report,
         "dropped_features": sorted(dropped_all),
         "retained_features": [column for column in final_frame.columns if column != uid_field],
@@ -1236,6 +1627,7 @@ class CRDataPreprocApp(tk.Tk):
         self.non_numerical_enabled = tk.BooleanVar(value=True)
         self.missing_enabled = tk.BooleanVar(value=True)
         self.outliers_enabled = tk.BooleanVar(value=True)
+        self.correlation_enabled = tk.BooleanVar(value=True)
         self.scaling_enabled = tk.BooleanVar(value=True)
 
         self.non_numerical_method = tk.StringVar(value="delete")
@@ -1243,6 +1635,8 @@ class CRDataPreprocApp(tk.Tk):
         self.inference_method = tk.StringVar(value="zero_inflation")
         self.outlier_method = tk.StringVar(value="z_index")
         self.outlier_outcome = tk.StringVar(value="flatten")
+        self.correlation_selection_method = tk.StringVar(value=CORRELATION_SELECTION_METHOD_LABEL)
+        self.correlation_threshold = tk.StringVar(value=f"{DEFAULT_CORRELATION_THRESHOLD:.2f}")
 
         self.iqr_multiplier = tk.StringVar(value="1.5")
         self.lower_percentile = tk.StringVar(value="1.0")
@@ -1257,17 +1651,20 @@ class CRDataPreprocApp(tk.Tk):
         self.missing_dynamic: ttk.Frame | None = None
         self.outliers_body: ttk.Frame | None = None
         self.outliers_dynamic: ttk.Frame | None = None
+        self.correlation_body: ttk.Frame | None = None
+        self.correlation_method_combo: ttk.Combobox | None = None
         self.scaling_body: ttk.Frame | None = None
         self.confirm_button: ttk.Button | None = None
         self.progress_bar: ttk.Progressbar | None = None
 
         self.title("CLIMA CARE WP2 | Clustering Ready Data Preprocessing")
-        self.geometry("940x900")
-        self.minsize(840, 780)
+        self.geometry("940x980")
+        self.minsize(840, 820)
         self._build_gui()
         self._refresh_non_numerical_panel()
         self._refresh_missing_panel()
         self._refresh_outliers_panel()
+        self._refresh_correlation_panel()
         self._refresh_scaling_panel()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
@@ -1287,7 +1684,8 @@ class CRDataPreprocApp(tk.Tk):
             text=(
                 "Configure and execute the preprocessing operations used to generate the final clustering ready matrix. "
                 "Only variables assigned to confirmed groups are materialized. Each preprocessing block can be enabled or disabled independently. "
-                "A mandatory quality filter automatically excludes insufficiently distributed variables when more than 90 percent of finite observations share the same value."
+                "A mandatory quality filter automatically excludes insufficiently distributed variables when more than 90 percent of finite observations share the same value. "
+                "The optional within-group correlation filter removes strongly redundant variables before scaling."
             ),
             wraplength=870,
             justify="left",
@@ -1304,10 +1702,11 @@ class CRDataPreprocApp(tk.Tk):
         self._build_non_numerical_panel(outer, 3)
         self._build_missing_panel(outer, 4)
         self._build_outliers_panel(outer, 5)
-        self._build_scaling_panel(outer, 6)
+        self._build_correlation_panel(outer, 6)
+        self._build_scaling_panel(outer, 7)
 
         footer = ttk.Frame(outer)
-        footer.grid(row=7, column=0, sticky="ew", pady=(18, 0))
+        footer.grid(row=8, column=0, sticky="ew", pady=(18, 0))
         footer.columnconfigure(0, weight=1)
 
         ttk.Label(footer, textvariable=self.status_var).grid(
@@ -1458,6 +1857,53 @@ class CRDataPreprocApp(tk.Tk):
         self.outliers_dynamic = ttk.Frame(body)
         self.outliers_dynamic.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         self.outliers_dynamic.columnconfigure(0, weight=1)
+
+    def _build_correlation_panel(self, parent: ttk.Frame, row: int) -> None:
+        panel = SwitchablePanel(
+            parent,
+            title="Within-group cross-correlation filtering",
+            enabled_var=self.correlation_enabled,
+            toggle_callback=self._refresh_correlation_panel,
+            padding=12,
+        )
+        panel.grid(row=row, column=0, sticky="ew", pady=(0, 12))
+        panel.columnconfigure(0, weight=1)
+
+        body = ttk.Frame(panel)
+        body.grid(row=0, column=0, sticky="ew")
+        body.columnconfigure(1, weight=1)
+        self.correlation_body = body
+
+        ttk.Label(body, text="Selection criterion").grid(
+            row=0, column=0, sticky="w", padx=(0, 18), pady=3
+        )
+        self.correlation_method_combo = ttk.Combobox(
+            body,
+            textvariable=self.correlation_selection_method,
+            values=[CORRELATION_SELECTION_METHOD_LABEL],
+            state="readonly",
+            width=34,
+        )
+        self.correlation_method_combo.grid(row=0, column=1, sticky="w", pady=3)
+        self.correlation_method_combo.set(CORRELATION_SELECTION_METHOD_LABEL)
+
+        ttk.Label(body, text="Correlation threshold, absolute R").grid(
+            row=1, column=0, sticky="w", padx=(0, 18), pady=3
+        )
+        ttk.Entry(body, textvariable=self.correlation_threshold, width=12).grid(
+            row=1, column=1, sticky="w", pady=3
+        )
+        ttk.Label(
+            body,
+            text=(
+                "Pairs are evaluated separately within each group. Pearson r is used when both "
+                "variables are approximately normal, based on |skewness| < 1 and |excess kurtosis| < 1; "
+                "Spearman rho is used otherwise. Pairs with |R| strictly above the threshold are processed "
+                "from strongest to weakest. The lower range-normalized variance variable is removed."
+            ),
+            wraplength=820,
+            justify="left",
+        ).grid(row=2, column=0, columnspan=2, sticky="w", pady=(8, 0))
 
     def _build_scaling_panel(self, parent: ttk.Frame, row: int) -> None:
         panel = SwitchablePanel(
@@ -1618,6 +2064,14 @@ class CRDataPreprocApp(tk.Tk):
             justify="left",
         ).grid(row=3, column=0, columnspan=2, sticky="w", pady=(8, 0))
 
+    def _refresh_correlation_panel(self) -> None:
+        if self.correlation_body is None:
+            return
+        enabled = self.correlation_enabled.get()
+        self._set_children_enabled(self.correlation_body, enabled)
+        if self.correlation_method_combo is not None:
+            self.correlation_method_combo.configure(state="readonly" if enabled else "disabled")
+
     def _refresh_scaling_panel(self) -> None:
         if self.scaling_body is None:
             return
@@ -1678,6 +2132,34 @@ class CRDataPreprocApp(tk.Tk):
             if self.outlier_outcome.get() not in {"delete", "flatten"}:
                 raise CRDataPreprocError("Select an outlier handling outcome.")
 
+        correlation_enabled = self.correlation_enabled.get()
+        correlation_threshold = (
+            parse_float(self.correlation_threshold.get().strip(), "Correlation threshold")
+            if correlation_enabled
+            else DEFAULT_CORRELATION_THRESHOLD
+        )
+        correlation_filter: dict[str, Any] = {
+            "enabled": correlation_enabled,
+            "selection_method": CORRELATION_SELECTION_METHOD if correlation_enabled else None,
+            "selection_method_label": (
+                self.correlation_selection_method.get() if correlation_enabled else None
+            ),
+            "correlation_threshold": correlation_threshold,
+            "normality_method": "distribution_shape",
+            "normality_abs_skewness_threshold": NORMALITY_ABS_SKEWNESS_THRESHOLD,
+            "normality_abs_excess_kurtosis_threshold": NORMALITY_ABS_EXCESS_KURTOSIS_THRESHOLD,
+            "variance_ddof": 1,
+        }
+        if correlation_enabled:
+            if self.correlation_selection_method.get() != CORRELATION_SELECTION_METHOD_LABEL:
+                raise CRDataPreprocError(
+                    "Select a valid within-group cross-correlation feature selection method."
+                )
+            if not 0.0 <= correlation_threshold <= 1.0:
+                raise CRDataPreprocError(
+                    "Correlation threshold must be between 0 and 1 inclusive."
+                )
+
         scaling = {
             "enabled": self.scaling_enabled.get(),
             "method": "standardize_zero_mean_unit_variance" if self.scaling_enabled.get() else None,
@@ -1687,6 +2169,7 @@ class CRDataPreprocApp(tk.Tk):
             "non_numerical_variables": non_numerical,
             "missing_values": missing,
             "outliers": outliers,
+            "within_group_cross_correlation": correlation_filter,
             "data_scaling": scaling,
         }
 
@@ -1698,6 +2181,8 @@ class CRDataPreprocApp(tk.Tk):
             disabled.append("Missing values handling")
         if not self.outliers_enabled.get():
             disabled.append("Outliers handling")
+        if not self.correlation_enabled.get():
+            disabled.append("Within-group cross-correlation filtering")
         if not self.scaling_enabled.get():
             disabled.append("Data scaling")
         return disabled
@@ -1795,7 +2280,7 @@ class CRDataPreprocApp(tk.Tk):
                 (
                     "One or more preprocessing steps are disabled:\n\n"
                     f"{text}\n\n"
-                    "Proceed with these steps disabled? The resulting clustering ready data may retain non numerical variables, missing values, outliers, or original scales."
+                    "Proceed with these steps disabled? The resulting clustering ready data may retain non numerical variables, missing values, outliers, strongly cross-correlated variables, or original scales."
                 ),
                 parent=self,
             )
