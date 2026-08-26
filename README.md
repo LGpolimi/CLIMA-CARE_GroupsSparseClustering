@@ -22,7 +22,6 @@ The numerical solver is implemented in Python and does **not** require R or the 
 - [Interpretation notes](#interpretation-notes)
 - [Noninteractive execution](#noninteractive-execution)
 - [Logging and reproducibility](#logging-and-reproducibility)
-- [Screenshot checklist](#screenshot-checklist)
 - [References](#references)
 - [License](#license)
 
@@ -57,9 +56,9 @@ ClusteringMain.py
 
 The clustering stage can also start directly from an existing valid `clustering_ready` structure.
 
-> **Screenshot placeholder — main module GUI**  
-> Add `docs/images/01_main_module.png` here.  
-> Suggested caption: *Main CLIMA CARE WP2 clustering module window showing the Data Loader input root, clustering output root, project name, and the three available actions.*
+<img width="817" height="530" alt="main_GUI" src="https://github.com/user-attachments/assets/9648bfc1-8db1-422b-a4f6-4ff80648bac3" />
+
+*Main CLIMA CARE WP2 clustering module window showing the Data Loader input root, clustering output root, project name, and the three available actions.*
 
 ## Methodological basis
 
@@ -264,9 +263,8 @@ Supported products are:
 
 Daily and monthly products can create very large wide matrices and are therefore not selected by default. The user explicitly selects which products will proceed to the next stage.
 
-> **Screenshot placeholder — ARData source selection GUI**  
-> Add `docs/images/02_ardata_source_selection.png` here.  
-> Suggested caption: *Selection of the Analysis Ready Data temporal products used to generate clustering-ready features.*
+<img width="1398" height="965" alt="data_loading" src="https://github.com/user-attachments/assets/c58ef61b-de85-4e38-9c8f-8e0c01a94a05" />
+*Selection of the Analysis Ready Data temporal products used to generate clustering-ready features.*
 
 The selection is logged in the project and propagated to the following steps.
 
@@ -282,9 +280,8 @@ The user can edit the group name and one or more `KEY_CODE` values, add groups, 
 
 Groups must be non-overlapping at the variable-assignment stage.
 
-> **Screenshot placeholder — group setup GUI**  
-> Add `docs/images/03_group_setup.png` here.  
-> Suggested caption: *Definition and editing of thematic variable groups and KEY_CODE values.*
+<img width="1650" height="1059" alt="groups_setup" src="https://github.com/user-attachments/assets/4ab56d19-04c4-448b-860f-8677fb11f6c9" />
+*Definition and editing of thematic variable groups and KEY_CODE values.*
 
 ### Step A3, assign variables to groups
 
@@ -302,9 +299,8 @@ daily       -> {base_variable}_{yyyymmdd}
 
 Only variables assigned to a group are passed to preprocessing.
 
-> **Screenshot placeholder — variable assignment GUI**  
-> Add `docs/images/04_group_variable_assignment.png` here.  
-> Suggested caption: *Assignment of selected temporal variables to the confirmed non-overlapping groups, including unassigned variables and manual reassignment controls.*
+<img width="1373" height="789" alt="variables_assignment" src="https://github.com/user-attachments/assets/a9c4c00a-461e-4878-acb4-45b054dfec68" />
+*Assignment of selected temporal variables to the confirmed non-overlapping groups, including unassigned variables and manual reassignment controls.*
 
 ### Step A4, configure preprocessing
 
@@ -324,13 +320,9 @@ materialization
     -> final validation and export
 ```
 
-> **Screenshot placeholder — preprocessing GUI**  
-> Add `docs/images/05_preprocessing.png` here.  
-> Suggested caption: *Clustering-ready preprocessing configuration, including non-numerical values, missing values, outliers, within-group cross-correlation filtering, and scaling.*
+<img width="935" height="1006" alt="preprocessing_gui" src="https://github.com/user-attachments/assets/de2a121d-0c75-4bee-bd19-9f9e1e277f94" />
 
-> **Screenshot placeholder — cross-correlation panel detail**  
-> Add `docs/images/06_preprocessing_cross_correlation.png` here.  
-> Suggested caption: *Within-group cross-correlation filtering panel showing the selection-method dropdown and the default correlation threshold of 0.80.*
+*Clustering-ready preprocessing configuration, including non-numerical values, missing values, outliers, within-group cross-correlation filtering, and scaling.*
 
 The resulting files are:
 
@@ -509,13 +501,13 @@ Run clustering from an existing clustering ready project
 
 `ClusteringRunGUI.py` validates the clustering-ready structure and exposes the model-search settings.
 
-> **Screenshot placeholder — clustering configuration GUI, upper section**  
-> Add `docs/images/07_clustering_configuration_top.png` here.  
-> Suggested caption: *Clustering setup showing input validation, candidate K values, lambda path, and optimization parameters.*
+<img width="896" height="956" alt="clustering_run_1" src="https://github.com/user-attachments/assets/39fb0288-58a8-40bc-95fe-81e972376044" />
 
-> **Screenshot placeholder — clustering configuration GUI, lower section**  
-> Add `docs/images/08_clustering_configuration_bottom.png` here.  
-> Suggested caption: *Clustering setup showing stability, model-selection diagnostics, outputs, and fixed methodological settings.*
+*Clustering setup showing input validation, candidate K values, lambda path, and optimization parameters.*
+
+<img width="896" height="861" alt="clustering_run_2" src="https://github.com/user-attachments/assets/ac9ffb01-e811-4a52-a580-752ca1473ea6" />
+
+*Clustering setup showing stability, model-selection diagnostics, outputs, and fixed methodological settings.*
 
 ### Default search settings
 
@@ -585,9 +577,8 @@ The penalized objective is used to select the best complete random start for a *
 
 After the search, `ClusteringSelectionGUI.py` displays the candidate table and regularization paths and highlights the automatically recommended candidate.
 
-> **Screenshot placeholder — final model selection GUI**  
-> Add `docs/images/09_model_selection.png` here.  
-> Suggested caption: *Final K and lambda selection window showing candidate diagnostics, the regularization-path plot, active groups, and the automatically recommended solution.*
+<img width="1256" height="848" alt="model_selection_GUI" src="https://github.com/user-attachments/assets/8084b649-e55e-4987-b630-e62d9a1877a5" />
+*Final K and lambda selection window showing candidate diagnostics, the regularization-path plot, active groups, and the automatically recommended solution.*
 
 The current recommendation procedure is a decision-support layer surrounding the exact fixed-parameter clustering solver:
 
@@ -703,10 +694,6 @@ When pre-scaling metadata are available, `cluster_profiles_analysis_units.csv` r
 
 `clustering_report.html` embeds the main diagnostic tables and PNG visualizations in a self-contained report.
 
-> **Screenshot placeholder — final HTML report preview**  
-> Add `docs/images/10_html_report.png` here.  
-> Suggested caption: *Example of the self-contained clustering report generated for the selected model.*
-
 ## Interpretation notes
 
 ### Group weights
@@ -730,8 +717,6 @@ For model selection, the unweighted metric is particularly useful for evaluating
 The clustering algorithm contains **no spatial-contiguity constraint**. Coordinates, neighborhood graphs, and geographical distance are not part of the optimization.
 
 Spatially compact or contiguous clusters can nevertheless emerge when the influential environmental variables are themselves strongly spatially autocorrelated. Geographically distant cells may legitimately receive the same cluster if their multivariate profiles are similar.
-
-Do not calculate a single Moran's I directly on arbitrary integer cluster IDs. Cluster labels are nominal. If spatial clustering diagnostics are required, use category-aware measures such as join-count statistics, same-cluster adjacency proportions, or separate binary spatial-autocorrelation analyses for individual clusters.
 
 ## Noninteractive execution
 
@@ -801,39 +786,12 @@ The append-only JSON Lines log records candidate starts, outer iterations, conve
 
 Random-start seeds are generated deterministically from the configured base seed, `K`, lambda index, and start index.
 
-## Screenshot checklist
-
-Before publishing the README, place the following images under `docs/images/` and replace each screenshot placeholder with the corresponding Markdown image syntax.
-
-| # | Suggested filename | GUI/output to capture | Recommended content |
-|---:|---|---|---|
-| 1 | `01_main_module.png` | `ClusteringMain.py` | Full main window with configured generic roots hidden/anonymized if necessary and the three workflow actions visible. |
-| 2 | `02_ardata_source_selection.png` | `CRDataGenerationGUI.py` | Temporal-product source selection and Continue action. |
-| 3 | `03_group_setup.png` | `GroupsSetup.py` | Initialized thematic groups, editable names/KEY_CODE values, add/edit/delete/reset controls. |
-| 4 | `04_group_variable_assignment.png` | `GroupsVariablesSetup.py` | Group list, assigned variables, unassigned variables, and reassignment controls. |
-| 5 | `05_preprocessing.png` | `CRDataPreproc.py` | Full preprocessing window or upper overview showing enabled preprocessing blocks. |
-| 6 | `06_preprocessing_cross_correlation.png` | `CRDataPreproc.py` | Close view of the cross-correlation panel, including `Range-normalized variance` dropdown and threshold `0.80`. |
-| 7 | `07_clustering_configuration_top.png` | `ClusteringRunGUI.py` | Input validation, candidate K/lambda path, and optimization settings. |
-| 8 | `08_clustering_configuration_bottom.png` | `ClusteringRunGUI.py` | Stability, selection criteria, output options, fixed methodological settings, run identifier, estimated fits. |
-| 9 | `09_model_selection.png` | `ClusteringSelectionGUI.py` | Candidate table, metric plot, recommendation, active groups, and confirmation button. |
-| 10 | `10_html_report.png` | generated `clustering_report.html` | Example final report section with summary cards and one diagnostic visualization. |
-
-Example replacement syntax:
-
-```markdown
-![Main clustering module GUI](docs/images/01_main_module.png)
-```
-
-Use relative repository paths so the images render correctly on GitHub.
-
 ## References
 
 1. Chavent, M., Lacaille, J., Mourer, A., and Olteanu, M. (2020). *Sparse K-means for mixed data via group-sparse clustering*. Proceedings of ESANN 2020, pp. 235–240. [Official proceedings paper](https://www.esann.org/sites/default/files/proceedings/2020/ES2020-103.pdf).
 2. Chavent, M., Cottrell, M., Lacaille, J., Mourer, A., and Olteanu, M. (2022). *Sparse Weighted K-Means for Groups of Mixed-Type Variables*. In *Advances in Self-Organizing Maps, Learning Vector Quantization, Clustering and Data Visualization*, LNNS 533, pp. 1–10. [DOI: 10.1007/978-3-031-15444-7_1](https://doi.org/10.1007/978-3-031-15444-7_1).
 3. Witten, D. M., and Tibshirani, R. (2010). *A Framework for Feature Selection in Clustering*. Journal of the American Statistical Association, 105(490), 713–726. [DOI: 10.1198/jasa.2010.tm09415](https://doi.org/10.1198/jasa.2010.tm09415).
 4. Yuan, M., and Lin, Y. (2006). *Model Selection and Estimation in Regression with Grouped Variables*. Journal of the Royal Statistical Society, Series B, 68(1), 49–67. [DOI: 10.1111/j.1467-9868.2005.00532.x](https://doi.org/10.1111/j.1467-9868.2005.00532.x).
-
-If the repository is later archived in a DOI-issuing service such as Zenodo, add the software DOI and preferred software citation here.
 
 ## License
 
