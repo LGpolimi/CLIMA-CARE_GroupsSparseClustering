@@ -2,8 +2,8 @@
   "schema_version": "1.4",
   "module": "ClusteringModule",
   "paths": {
-    "data_loader_input_root": "",
-    "output_root": ""
+    "data_loader_input_root": "{your_data_loader_input_root}",
+    "output_root": "{your_clustering_output_root}"
   },
   "scripts": {
     "compute_clustering_ready": "CRDataGenerationGUI.py",

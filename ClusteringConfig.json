@@ -2,8 +2,8 @@
   "schema_version": "1.4",
   "module": "ClusteringModule",
   "paths": {
-    "data_loader_input_root": "D:/Lorenzo Documents/Lorenzo/Research Documents/2025 11 - CLIMA-CARE/WPs/WP2/260727 - Data Preparation/DataStructuringDEV/ARData_v1.0.1",
-    "output_root": "D:/Lorenzo Documents/Lorenzo/Research Documents/2025 11 - CLIMA-CARE/WPs/WP2/260807 - Clustering WP2T2.2/ClusteringDEV"
+    "data_loader_input_root": "{your_data_loader_input_root}",
+    "output_root": "{your_clustering_output_root}"
   },
   "scripts": {
     "compute_clustering_ready": "CRDataGenerationGUI.py",
